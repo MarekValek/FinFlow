@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="cs" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinFlow – Kalkulačka čisté mzdy a osobní rozpočet</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js pro interaktivní grafy -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        fintech: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b',
+                        },
+                        slate: {
+                            850: '#151e2e',
+                            950: '#0b1120',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Vlastní styly pro posuvník (range slider) a tisk */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 999px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #10b981;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+            margin-top: -7px;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+            background: #059669;
+        }
+        .dark input[type="range"]::-webkit-slider-thumb {
+            border-color: #1e293b;
+        }
+        /* Skrytí šipek u number inputů */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        /* Styly pro tisk */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            .print-card {
+                box-shadow: none !important;
+                border: 1px solid #e2e8f0 !important;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+    <!-- Notifikační toast (místo alertu) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none no-print">
+        <div class="bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-3 text-sm font-medium">
+            <span id="toast-icon" class="text-emerald-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            </span>
+            <span id="toast-message">Změny byly uloženy</span>
+        </div>
+    </div>
+
+    <!-- Modální okno pro potvrzení resetu (místo confirm) -->
+    <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 transform transition-all">
+            <div class="flex items-center gap-3 text-amber-500 mb-3">
+                <div class="p-2.5 bg-amber-50 dark:bg-amber-950/50 rounded-xl">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                </div>
+                <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Obnovit výchozí hodnoty?</h3>
+            </div>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
+                Tímto krokem vymažete všechny své vlastní úpravy položek a vrátíte kalkulačku do původního nastavení. Tato akce je nevratná.
+            </p>
+            <div class="flex justify-end gap-3">
+                <button id="cancelResetBtn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    Zrušit
+                </button>
+                <button id="confirmResetBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">
+                    Ano, obnovit vše
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Horní lišta (Header) -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-display font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">Fin<span class="text-emerald-600 dark:text-emerald-400">Flow</span></span>
+                    <span class="hidden sm:inline-block ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">Čistá mzda & Rozpočet</span>
+                </div>
+            </div>
+
+            <!-- Akční tlačítka -->
+            <div class="flex items-center gap-2 no-print">
+                <button id="exportCsvBtn" title="Exportovat přehled do CSV" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+                    <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    <span class="hidden md:inline">Export CSV</span>
+                </button>
+                <button id="printBtn" title="Vytisknout nebo uložit jako PDF" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+                    <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                    <span class="hidden md:inline">Tisk / PDF</span>
+                </button>
+                <button id="openResetModalBtn" title="Obnovit výchozí data" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    <span class="hidden sm:inline">Reset</span>
+                </button>
+                <div class="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-1"></div>
+                <!-- Přepínač tmavého režimu -->
+                <button id="themeToggleBtn" aria-label="Přepnout tmavý režim" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <svg id="sunIcon" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    <svg id="moonIcon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hlavní obsah -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+            <!-- LEVÝ SLOUPEC (7/12): Vstupy mzdy a interaktivní odečítání položek -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- KROK 1: Výpočet čistého příjmu -->
+                <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800 print-card">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <span class="flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 font-display font-bold text-sm">1</span>
+                            <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white">Příjmy a výpočet čisté mzdy</h2>
+                        </div>
+                        <span class="text-xs font-medium text-slate-400 dark:text-slate-500">Legislativa ČR</span>
+                    </div>
+
+                    <!-- Zadání hrubé mzdy + posuvník -->
+                    <div class="bg-slate-50 dark:bg-slate-850 rounded-xl p-4 sm:p-5 border border-slate-200/60 dark:border-slate-800 mb-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <label for="grossSalaryInput" class="text-sm font-semibold text-slate-700 dark:text-slate-200">Hrubá měsíční mzda</label>
+                            <div class="relative flex items-center">
+                                <input type="number" id="grossSalaryInput" min="0" max="1000000" step="500" value="45000"
+                                    class="w-36 sm:w-44 text-right font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl pl-3 pr-10 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
+                                <span class="absolute right-3.5 text-sm font-semibold text-slate-400 pointer-events-none">Kč</span>
+                            </div>
+                        </div>
+
+                        <!-- Posuvník -->
+                        <div class="py-2 no-print">
+                            <input type="range" id="grossSalarySlider" min="20000" max="150000" step="500" value="45000"
+                                class="w-full bg-slate-200 dark:bg-slate-700 rounded-lg">
+                            <div class="flex justify-between text-[11px] font-medium text-slate-400 mt-1.5">
+                                <span>20 000 Kč</span>
+                                <span>50 000 Kč</span>
+                                <span>85 000 Kč</span>
+                                <span>120 000 Kč</span>
+                                <span>150 000+ Kč</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Daňové slevy a zvýhodnění -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                        <!-- Sleva na poplatníka -->
+                        <label class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-850/60 cursor-pointer transition">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800 dark:text-slate-200">Sleva na poplatníka</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">Podepsané prohlášení (2 570 Kč)</div>
+                            </div>
+                            <input type="checkbox" id="taxpayerDiscountCheck" checked class="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-700 dark:bg-slate-800">
+                        </label>
+
+                        <!-- Počet dětí -->
+                        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800 dark:text-slate-200">Počet dětí</div>
+                                <div id="childrenBonusHint" class="text-xs text-slate-500 dark:text-slate-400">Zvýhodnění: 0 Kč</div>
+                            </div>
+                            <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1" role="group">
+                                <button type="button" data-children="0" class="child-btn px-2.5 py-1 text-xs font-bold rounded-md transition">0</button>
+                                <button type="button" data-children="1" class="child-btn px-2.5 py-1 text-xs font-bold rounded-md transition">1</button>
+                                <button type="button" data-children="2" class="child-btn px-2.5 py-1 text-xs font-bold rounded-md transition">2</button>
+                                <button type="button" data-children="3" class="child-btn px-2.5 py-1 text-xs font-bold rounded-md transition">3+</button>
+                            </div>
+                        </div>
+
+                        <!-- Student / ZTP -->
+                        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col justify-center gap-2">
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Držitel průkazu ZTP/P (1 345 Kč)</span>
+                                <input type="checkbox" id="ztpDiscountCheck" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-700 dark:bg-slate-800">
+                            </label>
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Invalidita I./II. st. (210 Kč)</span>
+                                <input type="checkbox" id="disabilityDiscountCheck" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-700 dark:bg-slate-800">
+                            </label>
+                        </div>
+
+                        <!-- Další čistý příjem -->
+                        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                            <div>
+                                <label for="extraIncomeInput" class="text-sm font-semibold text-slate-800 dark:text-slate-200 block">Další čistý příjem</label>
+                                <span class="text-xs text-slate-500 dark:text-slate-400">Brigáda, pronájem, bonusy</span>
+                            </div>
+                            <div class="relative w-28 sm:w-32">
+                                <input type="number" id="extraIncomeInput" min="0" step="500" value="0"
+                                    class="w-full text-right font-semibold text-sm text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 rounded-lg pl-2 pr-7 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">Kč</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rozpad výpočtu čisté mzdy -->
+                    <div class="border-t border-slate-100 dark:border-slate-800 pt-4">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs mb-3">
+                            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850">
+                                <span class="text-slate-500 dark:text-slate-400 block mb-0.5">Sociální (7,1 %)</span>
+                                <span id="socialTaxDisplay" class="font-semibold text-rose-600 dark:text-rose-400 text-sm">- 3 195 Kč</span>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850">
+                                <span class="text-slate-500 dark:text-slate-400 block mb-0.5">Zdravotní (4,5 %)</span>
+                                <span id="healthTaxDisplay" class="font-semibold text-rose-600 dark:text-rose-400 text-sm">- 2 025 Kč</span>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850">
+                                <span class="text-slate-500 dark:text-slate-400 block mb-0.5">Daň / Bonus</span>
+                                <span id="incomeTaxDisplay" class="font-semibold text-rose-600 dark:text-rose-400 text-sm">- 4 180 Kč</span>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/60">
+                                <span class="text-emerald-700 dark:text-emerald-400 font-medium block mb-0.5">Čistá mzda</span>
+                                <span id="netSalaryOnlyDisplay" class="font-display font-bold text-emerald-700 dark:text-emerald-300 text-sm">35 600 Kč</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-xl">
+                            <span class="text-sm font-medium text-slate-300">Celkový čistý měsíční příjem k rozdělení</span>
+                            <span id="totalNetIncomeDisplay" class="font-display font-extrabold text-lg sm:text-xl text-emerald-400">35 600 Kč</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- KROK 2: Interaktivní odečítání výdajů a úspor -->
+                <section class="space-y-5">
+                    <div class="flex items-center justify-between px-1">
+                        <div class="flex items-center gap-2.5">
+                            <span class="flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 font-display font-bold text-sm">2</span>
+                            <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white">Odečítání výdajů a úspor</h2>
+                        </div>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">Kliknutím upravte název nebo částku</span>
+                    </div>
+
+                    <!-- Kategorie 1: Pevné a nutné výdaje (50 %) -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 print-card">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-3 h-3 rounded-full bg-blue-500"></span>
+                                <div>
+                                    <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Pevné a nutné výdaje</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Bydlení, energie, jídlo, základní potřeby</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span id="catTotal-needs" class="font-display font-bold text-base text-slate-900 dark:text-white block">0 Kč</span>
+                                <span id="catPct-needs" class="text-xs font-medium text-blue-600 dark:text-blue-400">0 % příjmu</span>
+                            </div>
+                        </div>
+
+                        <div id="list-needs" class="space-y-2 mb-3"></div>
+
+                        <button type="button" onclick="addExpenseItem('needs')" class="no-print w-full py-2.5 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-400 dark:hover:border-blue-500 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 flex items-center justify-center gap-1.5 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            Přidat nutný výdaj
+                        </button>
+                    </div>
+
+                    <!-- Kategorie 2: Volnočasové a proměnlivé výdaje (30 %) -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 print-card">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                                <div>
+                                    <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Volnočasové a proměnlivé výdaje</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Restaurace, koníčky, oblečení, předplatné</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span id="catTotal-wants" class="font-display font-bold text-base text-slate-900 dark:text-white block">0 Kč</span>
+                                <span id="catPct-wants" class="text-xs font-medium text-amber-600 dark:text-amber-400">0 % příjmu</span>
+                            </div>
+                        </div>
+
+                        <div id="list-wants" class="space-y-2 mb-3"></div>
+
+                        <button type="button" onclick="addExpenseItem('wants')" class="no-print w-full py-2.5 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:border-amber-400 dark:hover:border-amber-500 hover:bg-amber-50/50 dark:hover:bg-amber-950/20 flex items-center justify-center gap-1.5 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            Přidat volnočasový výdaj
+                        </button>
+                    </div>
+
+                    <!-- Kategorie 3: Úspory a investice (20 %) -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 print-card">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-3 h-3 rounded-full bg-indigo-500"></span>
+                                <div>
+                                    <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Úspory a investice</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Finanční rezerva, ETF, penzijní spoření</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span id="catTotal-savings" class="font-display font-bold text-base text-slate-900 dark:text-white block">0 Kč</span>
+                                <span id="catPct-savings" class="text-xs font-medium text-indigo-600 dark:text-indigo-400">0 % příjmu</span>
+                            </div>
+                        </div>
+
+                        <div id="list-savings" class="space-y-2 mb-3"></div>
+
+                        <button type="button" onclick="addExpenseItem('savings')" class="no-print w-full py-2.5 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 flex items-center justify-center gap-1.5 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            Přidat položku spoření / investic
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- PRAVÝ SLOUPEC (5/12): Sticky Fintech Dashboard -->
+            <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
+
+                <!-- HLAVNÍ KARTA: Zbývá volně k dispozici -->
+                <section id="remainingCard" class="rounded-2xl p-6 text-white shadow-xl transition-all duration-300 bg-gradient-to-br from-emerald-600 to-teal-800 print-card">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-white/80">Zbývá volně k dispozici</span>
+                        <span id="remainingBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/20 backdrop-blur-sm">
+                            Zdravý přebytek
+                        </span>
+                    </div>
+
+                    <div class="flex items-baseline justify-between gap-2 my-2">
+                        <div id="remainingAmountDisplay" class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight">
+                            0 Kč
+                        </div>
+                        <div id="remainingPercentDisplay" class="font-display font-bold text-lg text-white/90">
+                            0 %
+                        </div>
+                    </div>
+
+                    <p id="remainingSubtext" class="text-xs text-white/85 mb-5">
+                        Tuto částku můžete bez obav využít na neplánované výdaje nebo navýšit investice.
+                    </p>
+
+                    <!-- Rychlý souhrn Příjmy vs Výdaje -->
+                    <div class="grid grid-cols-2 gap-3 pt-4 border-t border-white/15 text-xs">
+                        <div>
+                            <span class="text-white/75 block">Čistý příjem celkem</span>
+                            <span id="summaryIncomeDisplay" class="font-display font-bold text-base">0 Kč</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-white/75 block">Odečteno celkem</span>
+                            <span id="summaryOutflowDisplay" class="font-display font-bold text-base">0 Kč</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- GRAF: Rozdělení rozpočtu -->
+                <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800 print-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Struktura rozpočtu</h3>
+                        <span class="text-xs text-slate-400">Živý náhled</span>
+                    </div>
+
+                    <div class="relative h-56 w-full flex items-center justify-center">
+                        <canvas id="budgetChart"></canvas>
+                        <!-- Středový text v prstencovém grafu -->
+                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Využito</span>
+                            <span id="chartCenterPct" class="font-display font-extrabold text-xl text-slate-800 dark:text-white">0 %</span>
+                        </div>
+                    </div>
+
+                    <!-- Legenda grafu -->
+                    <div class="grid grid-cols-2 gap-2.5 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
+                        <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-850">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                                <span class="text-slate-600 dark:text-slate-300">Nutné výdaje</span>
+                            </div>
+                            <span id="legend-needs" class="font-bold text-slate-900 dark:text-white">0 %</span>
+                        </div>
+                        <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-850">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                <span class="text-slate-600 dark:text-slate-300">Volný čas</span>
+                            </div>
+                            <span id="legend-wants" class="font-bold text-slate-900 dark:text-white">0 %</span>
+                        </div>
+                        <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-850">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                                <span class="text-slate-600 dark:text-slate-300">Úspory</span>
+                            </div>
+                            <span id="legend-savings" class="font-bold text-slate-900 dark:text-white">0 %</span>
+                        </div>
+                        <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-850">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                <span class="text-slate-600 dark:text-slate-300">Volné prostředky</span>
+                            </div>
+                            <span id="legend-free" class="font-bold text-emerald-600 dark:text-emerald-400">0 %</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PRAVIDLO 50 / 30 / 20 -->
+                <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800 print-card">
+                    <div class="flex items-center justify-between mb-1">
+                        <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Pravidlo 50 / 30 / 20</h3>
+                        <span class="text-xs font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Doporučení</span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                        Porovnání vašeho rozpočtu s ideálním finančním poměrem.
+                    </p>
+
+                    <div class="space-y-4">
+                        <!-- 50% Nutné -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-slate-700 dark:text-slate-300">Nutné výdaje <span class="text-slate-400 font-normal">(cíl ≤ 50 %)</span></span>
+                                <span id="rule50Text" class="font-bold text-blue-600 dark:text-blue-400">0 % / 50 %</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                <div id="rule50Bar" class="h-full bg-blue-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- 30% Volný čas -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-slate-700 dark:text-slate-300">Volný čas <span class="text-slate-400 font-normal">(cíl ≤ 30 %)</span></span>
+                                <span id="rule30Text" class="font-bold text-amber-600 dark:text-amber-400">0 % / 30 %</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                <div id="rule30Bar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- 20% Úspory (+ volný zbytek) -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-slate-700 dark:text-slate-300">Úspory a rezerva <span class="text-slate-400 font-normal">(cíl ≥ 20 %)</span></span>
+                                <span id="rule20Text" class="font-bold text-indigo-600 dark:text-indigo-400">0 % / 20 %</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                <div id="rule20Bar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">* Zahrnuje zadané úspory i nečerpaný přebytek.</p>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Patička -->
+    <footer class="border-t border-slate-200/80 dark:border-slate-800/80 py-5 mt-8 text-center text-xs text-slate-400 dark:text-slate-500 no-print">
+        <div class="max-w-7xl mx-auto px-4">
+            FinFlow – Vaše data se automaticky ukládají lokálně pouze ve vašem prohlížeči. Výpočet čisté mzdy je orientační dle platných sazeb ČR.
+        </div>
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. VÝCHOZÍ STAV A KONFIGURACE
+        // ==========================================
+        const STORAGE_KEY = 'finflow_budget_state_v1';
+
+        const defaultState = {
+            grossSalary: 45000,
+            taxpayerDiscount: true,
+            childrenCount: 0,
+            ztpDiscount: false,
+            disabilityDiscount: false,
+            extraIncome: 0,
+            expenses: {
+                needs: [
+                    { id: 'n1', name: 'Nájem / Hypotéka', amount: 14500 },
+                    { id: 'n2', name: 'Energie a služby (elektřina, plyn, voda)', amount: 3200 },
+                    { id: 'n3', name: 'Potraviny a drogerie', amount: 6500 },
+                    { id: 'n4', name: 'Internet a mobilní tarif', amount: 950 },
+                    { id: 'n5', name: 'Doprava / MHD / Palivo', amount: 1800 }
+                ],
+                wants: [
+                    { id: 'w1', name: 'Restaurace, káva a donáška', amount: 2200 },
+                    { id: 'w2', name: 'Sport, kultura a koníčky', amount: 1500 },
+                    { id: 'w3', name: 'Předplatné (Netflix, Spotify…)', amount: 550 }
+                ],
+                savings: [
+                    { id: 's1', name: 'Spořicí účet (finanční rezerva)', amount: 2500 },
+                    { id: 's2', name: 'Investice (ETF / penzijní spoření)', amount: 2000 }
+                ]
+            }
+        };
+
+        // Načtení stavu z localStorage nebo použití výchozího
+        let appState = loadState();
+        let budgetChart = null;
+        let toastTimeout = null;
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    return {
+                        ...defaultState,
+                        ...parsed,
+                        expenses: {
+                            needs: parsed.expenses?.needs || defaultState.expenses.needs,
+                            wants: parsed.expenses?.wants || defaultState.expenses.wants,
+                            savings: parsed.expenses?.savings || defaultState.expenses.savings,
+                        }
+                    };
+                }
+            } catch (e) {
+                console.error('Chyba při načítání dat:', e);
+            }
+            return JSON.parse(JSON.stringify(defaultState));
+        }
+
+        function saveState(showNotification = false) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                if (showNotification) {
+                    showToast('Změny byly automaticky uloženy');
+                }
+            } catch (e) {
+                console.error('Chyba při ukládání dat:', e);
+            }
+        }
+
+        // ==========================================
+        // 2. VÝPOČET ČISTÉ MZDY (LEGISLATIVA ČR)
+        // ==========================================
+        function calculateCzechNetSalary() {
+            const gross = Math.max(0, Number(appState.grossSalary) || 0);
+
+            // Sociální pojištění zaměstnance: 7,1 % (zaokrouhluje se na celé Kč nahoru)
+            const socialTax = Math.ceil(gross * 0.071);
+            // Zdravotní pojištění zaměstnance: 4,5 % (zaokrouhluje se na celé Kč nahoru)
+            const healthTax = Math.ceil(gross * 0.045);
+
+            // Základ daně (zaokrouhlený na stovky nahoru)
+            const taxBase = Math.ceil(gross / 100) * 100;
+
+            // Sazba daně 15 % (nad 3násobek průměrné mzdy cca 146 901 Kč je 23 %)
+            const threshold23 = 146901;
+            let rawTax = 0;
+            if (taxBase <= threshold23) {
+                rawTax = Math.ceil(taxBase * 0.15);
+            } else {
+                rawTax = Math.ceil(threshold23 * 0.15 + (taxBase - threshold23) * 0.23);
+            }
+
+            // Slevy na dani (mohou snížit daň maximálně na 0 Kč)
+            let discounts = 0;
+            if (appState.taxpayerDiscount) discounts += 2570; // Základní sleva na poplatníka
+            if (appState.ztpDiscount) discounts += 1345;      // ZTP/P
+            if (appState.disabilityDiscount) discounts += 210; // Invalidita I./II. stupně
+
+            const taxAfterDiscounts = Math.max(0, rawTax - discounts);
+
+            // Daňové zvýhodnění na děti (může jít do daňového bonusu, pokud má poplatník podepsáno a příjem >= 1/2 min. mzdy)
+            let childBenefit = 0;
+            const kids = Number(appState.childrenCount) || 0;
+            if (kids >= 1) childBenefit += 1267; // 1. dítě
+            if (kids >= 2) childBenefit += 1860; // 2. dítě
+            if (kids >= 3) childBenefit += (kids - 2) * 2320; // 3. a každé další dítě
+
+            // Výsledná daň po odečtení dětí (záporná hodnota = daňový bonus vyplacený zaměstnanci)
+            let finalTaxOrBonus = taxAfterDiscounts - childBenefit;
+            // Daňový bonus lze uplatnit při příjmu alespoň poloviny minimální mzdy (cca 10 400 Kč)
+            if (finalTaxOrBonus < 0 && gross < 10400) {
+                finalTaxOrBonus = 0;
+            }
+
+            const netSalary = Math.max(0, gross - socialTax - healthTax - finalTaxOrBonus);
+
+            return {
+                gross,
+                socialTax,
+                healthTax,
+                finalTaxOrBonus,
+                childBenefit,
+                netSalary
+            };
+        }
+
+        // ==========================================
+        // 3. FORMÁTOVÁNÍ A POMOCNÉ FUNKCE
+        // ==========================================
+        function formatCZK(value) {
+            return Math.round(value).toLocaleString('cs-CZ') + ' Kč';
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2400);
+        }
+
+        // ==========================================
+        // 4. VYKRESLENÍ SEZNAMU POLOŽEK VÝDAJŮ
+        // ==========================================
+        function renderExpenseLists() {
+            const categories = ['needs', 'wants', 'savings'];
+
+            categories.forEach(cat => {
+                const container = document.getElementById(`list-${cat}`);
+                container.innerHTML = '';
+
+                appState.expenses[cat].forEach((item, index) => {
+                    const row = document.createElement('div');
+                    row.className = 'group flex items-center gap-2 p-2 rounded-xl bg-slate-50/80 dark:bg-slate-850/80 hover:bg-slate-100/90 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition';
+
+                    // Název položky (upravitelný input)
+                    const nameInput = document.createElement('input');
+                    nameInput.type = 'text';
+                    nameInput.value = item.name;
+                    nameInput.placeholder = 'Název položky...';
+                    nameInput.className = 'flex-1 min-w-0 bg-transparent text-sm font-medium text-slate-700 dark:text-slate-200 px-2 py-1 rounded-lg focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition';
+                    nameInput.addEventListener('input', (e) => {
+                        appState.expenses[cat][index].name = e.target.value;
+                        saveState();
+                    });
+
+                    // Částka (upravitelný number input)
+                    const amountWrapper = document.createElement('div');
+                    amountWrapper.className = 'relative w-28 sm:w-32 shrink-0';
+
+                    const amountInput = document.createElement('input');
+                    amountInput.type = 'number';
+                    amountInput.min = '0';
+                    amountInput.step = '100';
+                    amountInput.value = item.amount;
+                    amountInput.className = 'w-full text-right font-semibold text-sm text-slate-900 dark:text-white bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg pl-2 pr-7 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition';
+                    amountInput.addEventListener('input', (e) => {
+                        appState.expenses[cat][index].amount = Math.max(0, Number(e.target.value) || 0);
+                        saveState();
+                        updateDashboard();
+                    });
+
+                    const currencyLabel = document.createElement('span');
+                    currencyLabel.textContent = 'Kč';
+                    currencyLabel.className = 'absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none';
+
+                    amountWrapper.appendChild(amountInput);
+                    amountWrapper.appendChild(currencyLabel);
+
+                    // Tlačítko smazat
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.type = 'button';
+                    deleteBtn.title = 'Odstranit položku';
+                    deleteBtn.className = 'no-print p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition shrink-0';
+                    deleteBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>';
+                    deleteBtn.addEventListener('click', () => {
+                        appState.expenses[cat].splice(index, 1);
+                        saveState();
+                        renderExpenseLists();
+                        updateDashboard();
+                    });
+
+                    row.appendChild(nameInput);
+                    row.appendChild(amountWrapper);
+                    row.appendChild(deleteBtn);
+                    container.appendChild(row);
+                });
+            });
+        }
+
+        // Přidání nové položky do kategorie
+        window.addExpenseItem = function(category) {
+            const defaultNames = {
+                needs: 'Nový nutný výdaj',
+                wants: 'Nový volnočasový výdaj',
+                savings: 'Nové spoření / investice'
+            };
+            appState.expenses[category].push({
+                id: 'item_' + Date.now(),
+                name: defaultNames[category],
+                amount: 1000
+            });
+            saveState();
+            renderExpenseLists();
+            updateDashboard();
+
+            // Zaměření na název nové položky
+            const listEl = document.getElementById(`list-${category}`);
+            const lastInput = listEl.lastElementChild?.querySelector('input[type="text"]');
+            if (lastInput) {
+                lastInput.focus();
+                lastInput.select();
+            }
+        };
+
+        // ==========================================
+        // 5. AKTUALIZACE DASHBOARDU, GRAFU A 50/30/20
+        // ==========================================
+        function updateDashboard() {
+            // 1. Výpočet čisté mzdy
+            const salaryData = calculateCzechNetSalary();
+            const extraIncome = Math.max(0, Number(appState.extraIncome) || 0);
+            const totalNetIncome = salaryData.netSalary + extraIncome;
+
+            // Aktualizace rozpadu mzdy
+            document.getElementById('socialTaxDisplay').textContent = `- ${formatCZK(salaryData.socialTax)}`;
+            document.getElementById('healthTaxDisplay').textContent = `- ${formatCZK(salaryData.healthTax)}`;
+
+            const taxEl = document.getElementById('incomeTaxDisplay');
+            if (salaryData.finalTaxOrBonus < 0) {
+                taxEl.textContent = `+ ${formatCZK(Math.abs(salaryData.finalTaxOrBonus))} (bonus)`;
+                taxEl.className = 'font-semibold text-emerald-600 dark:text-emerald-400 text-sm';
+            } else {
+                taxEl.textContent = `- ${formatCZK(salaryData.finalTaxOrBonus)}`;
+                taxEl.className = 'font-semibold text-rose-600 dark:text-rose-400 text-sm';
+            }
+
+            document.getElementById('childrenBonusHint').textContent = `Zvýhodnění: ${formatCZK(salaryData.childBenefit)}`;
+            document.getElementById('netSalaryOnlyDisplay').textContent = formatCZK(salaryData.netSalary);
+            document.getElementById('totalNetIncomeDisplay').textContent = formatCZK(totalNetIncome);
+
+            // 2. Součty kategorií
+            const sumCategory = (cat) => appState.expenses[cat].reduce((acc, item) => acc + (Number(item.amount) || 0), 0);
+            const needsTotal = sumCategory('needs');
+            const wantsTotal = sumCategory('wants');
+            const savingsTotal = sumCategory('savings');
+            const totalOutflow = needsTotal + wantsTotal + savingsTotal;
+            const remaining = totalNetIncome - totalOutflow;
+
+            // Procenta vůči čistému příjmu
+            const calcPct = (val) => totalNetIncome > 0 ? Math.round((val / totalNetIncome) * 100) : 0;
+            const needsPct = calcPct(needsTotal);
+            const wantsPct = calcPct(wantsTotal);
+            const savingsPct = calcPct(savingsTotal);
+            const remainingPct = totalNetIncome > 0 ? Math.round((remaining / totalNetIncome) * 100) : 0;
+            const usedPct = totalNetIncome > 0 ? Math.min(999, Math.round((totalOutflow / totalNetIncome) * 100)) : 0;
+
+            // Aktualizace karet kategorií
+            document.getElementById('catTotal-needs').textContent = formatCZK(needsTotal);
+            document.getElementById('catPct-needs').textContent = `${needsPct} % příjmu`;
+
+            document.getElementById('catTotal-wants').textContent = formatCZK(wantsTotal);
+            document.getElementById('catPct-wants').textContent = `${wantsPct} % příjmu`;
+
+            document.getElementById('catTotal-savings').textContent = formatCZK(savingsTotal);
+            document.getElementById('catPct-savings').textContent = `${savingsPct} % příjmu`;
+
+            // 3. Hlavní karta „Zbývá volně k dispozici“
+            const remainingCard = document.getElementById('remainingCard');
+            const remainingBadge = document.getElementById('remainingBadge');
+            const remainingSubtext = document.getElementById('remainingSubtext');
+
+            document.getElementById('remainingAmountDisplay').textContent = formatCZK(remaining);
+            document.getElementById('remainingPercentDisplay').textContent = `${remainingPct} %`;
+            document.getElementById('summaryIncomeDisplay').textContent = formatCZK(totalNetIncome);
+            document.getElementById('summaryOutflowDisplay').textContent = formatCZK(totalOutflow);
+
+            if (remaining < 0) {
+                // Červený stav (v minusu)
+                remainingCard.className = 'rounded-2xl p-6 text-white shadow-xl transition-all duration-300 bg-gradient-to-br from-rose-600 to-red-800 print-card';
+                remainingBadge.textContent = 'Rozpočet v minusu';
+                remainingSubtext.textContent = `Pozor, vaše výdaje převyšují čistý příjem o ${formatCZK(Math.abs(remaining))}. Zkuste upravit proměnlivé výdaje.`;
+            } else if (remainingPct < 10) {
+                // Oranžový stav (rezerva pod 10 %)
+                remainingCard.className = 'rounded-2xl p-6 text-white shadow-xl transition-all duration-300 bg-gradient-to-br from-amber-500 to-orange-700 print-card';
+                remainingBadge.textContent = 'Napjatý rozpočet';
+                remainingSubtext.textContent = 'Zbývá vám méně než 10 % příjmu. Doporučujeme hlídat nečekané výdaje.';
+            } else {
+                // Zelený fintech stav
+                remainingCard.className = 'rounded-2xl p-6 text-white shadow-xl transition-all duration-300 bg-gradient-to-br from-emerald-600 to-teal-800 print-card';
+                remainingBadge.textContent = 'Zdravý přebytek';
+                remainingSubtext.textContent = 'Skvělá práce! Tuto částku můžete využít jako rezervu nebo navýšit investice.';
+            }
+
+            // 4. Legenda a střed grafu
+            document.getElementById('chartCenterPct').textContent = `${usedPct} %`;
+            document.getElementById('legend-needs').textContent = `${needsPct} %`;
+            document.getElementById('legend-wants').textContent = `${wantsPct} %`;
+            document.getElementById('legend-savings').textContent = `${savingsPct} %`;
+            document.getElementById('legend-free').textContent = `${Math.max(0, remainingPct)} %`;
+
+            updateChart(needsTotal, wantsTotal, savingsTotal, Math.max(0, remaining));
+
+            // 5. Pravidlo 50 / 30 / 20
+            const effectiveSavingsPct = savingsPct + Math.max(0, remainingPct);
+
+            document.getElementById('rule50Text').textContent = `${needsPct} % / 50 %`;
+            const bar50 = document.getElementById('rule50Bar');
+            bar50.style.width = `${Math.min(100, (needsPct / 50) * 100)}%`;
+            bar50.className = `h-full rounded-full transition-all duration-300 ${needsPct > 55 ? 'bg-rose-500' : 'bg-blue-500'}`;
+
+            document.getElementById('rule30Text').textContent = `${wantsPct} % / 30 %`;
+            const bar30 = document.getElementById('rule30Bar');
+            bar30.style.width = `${Math.min(100, (wantsPct / 30) * 100)}%`;
+            bar30.className = `h-full rounded-full transition-all duration-300 ${wantsPct > 35 ? 'bg-rose-500' : 'bg-amber-500'}`;
+
+            document.getElementById('rule20Text').textContent = `${effectiveSavingsPct} % / 20 %`;
+            const bar20 = document.getElementById('rule20Bar');
+            bar20.style.width = `${Math.min(100, (effectiveSavingsPct / 20) * 100)}%`;
+            bar20.className = `h-full rounded-full transition-all duration-300 ${effectiveSavingsPct >= 20 ? 'bg-emerald-500' : 'bg-indigo-500'}`;
+        }
+
+        // ==========================================
+        // 6. INICIALIZACE A AKTUALIZACE GRAFU (Chart.js)
+        // ==========================================
+        function initChart() {
+            const ctx = document.getElementById('budgetChart').getContext('2d');
+            budgetChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Nutné výdaje', 'Volný čas', 'Úspory a investice', 'Volně k dispozici'],
+                    datasets: [{
+                        data: [0, 0, 0, 100],
+                        backgroundColor: [
+                            '#3b82f6', // Blue 500
+                            '#f59e0b', // Amber 500
+                            '#6366f1', // Indigo 500
+                            '#10b981'  // Emerald 500
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '72%',
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            titleFont: { family: 'Inter', size: 12 },
+                            bodyFont: { family: 'Plus Jakarta Sans', size: 13, weight: 'bold' },
+                            padding: 10,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: function(context) {
+                                    const val = context.parsed || 0;
+                                    return ` ${context.label}: ${formatCZK(val)}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChart(needs, wants, savings, free) {
+            if (!budgetChart) return;
+            // Pokud jsou všechny hodnoty 0, zobrazíme neutrální prstenec
+            if (needs === 0 && wants === 0 && savings === 0 && free === 0) {
+                budgetChart.data.datasets[0].data = [0, 0, 0, 1];
+            } else {
+                budgetChart.data.datasets[0].data = [needs, wants, savings, free];
+            }
+            budgetChart.update();
+        }
+
+        // ==========================================
+        // 7. PROPOJENÍ OVLÁDACÍCH PRVKŮ A UDÁLOSTÍ
+        // ==========================================
+        function syncInputsFromState() {
+            document.getElementById('grossSalaryInput').value = appState.grossSalary;
+            document.getElementById('grossSalarySlider').value = Math.min(150000, Math.max(20000, appState.grossSalary));
+            document.getElementById('taxpayerDiscountCheck').checked = appState.taxpayerDiscount;
+            document.getElementById('ztpDiscountCheck').checked = appState.ztpDiscount;
+            document.getElementById('disabilityDiscountCheck').checked = appState.disabilityDiscount;
+            document.getElementById('extraIncomeInput').value = appState.extraIncome;
+
+            // Aktivní tlačítko počtu dětí
+            document.querySelectorAll('.child-btn').forEach(btn => {
+                const count = Number(btn.dataset.children);
+                if (count === appState.childrenCount) {
+                    btn.className = 'child-btn px-2.5 py-1 text-xs font-bold rounded-md bg-emerald-600 text-white shadow-sm transition';
+                } else {
+                    btn.className = 'child-btn px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+                }
+            });
+        }
+
+        function setupEventListeners() {
+            const grossInput = document.getElementById('grossSalaryInput');
+            const grossSlider = document.getElementById('grossSalarySlider');
+
+            grossInput.addEventListener('input', (e) => {
+                const val = Math.max(0, Number(e.target.value) || 0);
+                appState.grossSalary = val;
+                grossSlider.value = Math.min(150000, Math.max(20000, val));
+                saveState();
+                updateDashboard();
+            });
+
+            grossSlider.addEventListener('input', (e) => {
+                const val = Number(e.target.value);
+                appState.grossSalary = val;
+                grossInput.value = val;
+                saveState();
+                updateDashboard();
+            });
+
+            document.getElementById('taxpayerDiscountCheck').addEventListener('change', (e) => {
+                appState.taxpayerDiscount = e.target.checked;
+                saveState();
+                updateDashboard();
+            });
+
+            document.getElementById('ztpDiscountCheck').addEventListener('change', (e) => {
+                appState.ztpDiscount = e.target.checked;
+                saveState();
+                updateDashboard();
+            });
+
+            document.getElementById('disabilityDiscountCheck').addEventListener('change', (e) => {
+                appState.disabilityDiscount = e.target.checked;
+                saveState();
+                updateDashboard();
+            });
+
+            document.getElementById('extraIncomeInput').addEventListener('input', (e) => {
+                appState.extraIncome = Math.max(0, Number(e.target.value) || 0);
+                saveState();
+                updateDashboard();
+            });
+
+            // Tlačítka pro výběr počtu dětí
+            document.querySelectorAll('.child-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    appState.childrenCount = Number(btn.dataset.children);
+                    syncInputsFromState();
+                    saveState();
+                    updateDashboard();
+                });
+            });
+
+            // Přepínání tmavého / světlého režimu
+            const themeToggleBtn = document.getElementById('themeToggleBtn');
+            if (localStorage.getItem('finflow_theme') === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+            themeToggleBtn.addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem('finflow_theme', isDark ? 'dark' : 'light');
+            });
+
+            // Tisk / PDF
+            document.getElementById('printBtn').addEventListener('click', () => {
+                window.print();
+            });
+
+            // Export do CSV
+            document.getElementById('exportCsvBtn').addEventListener('click', exportToCSV);
+
+            // Modální okno pro reset dat
+            const resetModal = document.getElementById('resetModal');
+            document.getElementById('openResetModalBtn').addEventListener('click', () => {
+                resetModal.classList.remove('hidden');
+                resetModal.classList.add('flex');
+            });
+            document.getElementById('cancelResetBtn').addEventListener('click', () => {
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+            });
+            document.getElementById('confirmResetBtn').addEventListener('click', () => {
+                appState = JSON.parse(JSON.stringify(defaultState));
+                saveState();
+                syncInputsFromState();
+                renderExpenseLists();
+                updateDashboard();
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+                showToast('Výchozí hodnoty byly obnoveny');
+            });
+        }
+
+        // Export přehledu do CSV souboru
+        function exportToCSV() {
+            const salary = calculateCzechNetSalary();
+            const extra = Number(appState.extraIncome) || 0;
+            const totalIncome = salary.netSalary + extra;
+
+            const rows = [
+                ['Kategorie', 'Položka', 'Částka (Kč)'],
+                ['Příjmy', 'Hrubá mzda', salary.gross],
+                ['Odvody', 'Sociální pojištění (7,1 %)', -salary.socialTax],
+                ['Odvody', 'Zdravotní pojištění (4,5 %)', -salary.healthTax],
+                ['Odvody', 'Daň z příjmu / Bonus', -salary.finalTaxOrBonus],
+                ['Příjmy', 'Čistá mzda', salary.netSalary],
+                ['Příjmy', 'Další čistý příjem', extra],
+                ['Příjmy', 'Celkový čistý příjem', totalIncome],
+                ['', '', '']
+            ];
+
+            const catNames = {
+                needs: 'Nutné výdaje',
+                wants: 'Volný čas',
+                savings: 'Úspory a investice'
+            };
+
+            let totalOut = 0;
+            ['needs', 'wants', 'savings'].forEach(cat => {
+                appState.expenses[cat].forEach(item => {
+                    const amt = Number(item.amount) || 0;
+                    totalOut += amt;
+                    rows.push([catNames[cat], item.name, amt]);
+                });
+            });
+
+            rows.push(['', '', '']);
+            rows.push(['Souhrn', 'Odečteno celkem', totalOut]);
+            rows.push(['Souhrn', 'Zbývá volně k dispozici', totalIncome - totalOut]);
+
+            // Sestavení CSV s BOM pro správnou českou diakritiku v Excelu
+            const csvContent = '\uFEFF' + rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(';')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', 'FinFlow_Osobni_Rozpocet.csv');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('Přehled byl exportován do CSV');
+        }
+
+        // ==========================================
+        // 8. SPUŠTĚNÍ APLIKACE
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            initChart();
+            syncInputsFromState();
+            renderExpenseLists();
+            setupEventListeners();
+            updateDashboard();
+        });
+    </script>
+</body>
+</html>
