@@ -1,1 +1,551 @@
-
+{
+  "vychoziRok": "2026",
+  "roky": {
+    "2020": {
+      "popis": "Rok 2020 — ještě se superhrubou mzdou (koeficient 1,338) a slevou 2 070 Kč",
+      "daneAOdvody": {
+        "superhrubaMzdaKoeficient": 1.338,
+        "socialniPojisteniSazba": 0.065,
+        "zdravotniPojisteniSazba": 0.045,
+        "danZPrijmuZakladniSazba": 0.15,
+        "danZPrijmuVyssiSazba": 0.22,
+        "hraniceVyssiDaneMesicne": 139340,
+        "slevaNaPoplatnika": 2070,
+        "slevaNaZTPP": 1345,
+        "slevaNaDite1": 1267,
+        "slevaNaDite2": 1617,
+        "slevaNaDite3Plus": 2017
+      },
+      "vychoziPrijmy": {
+        "hrubaMzda": 35600,
+        "dalsiCistyPrijem": 0,
+        "pocetDeti": 0,
+        "ztpp": false
+      },
+      "vychoziVydaje": {
+        "nutne": [
+          {
+            "nazev": "Nájem / Hypotéka",
+            "castka": 11500
+          },
+          {
+            "nazev": "Energie (elektřina, plyn, voda)",
+            "castka": 2200
+          },
+          {
+            "nazev": "Internet a mobilní tarif",
+            "castka": 950
+          },
+          {
+            "nazev": "Potraviny a drogerie",
+            "castka": 4800
+          },
+          {
+            "nazev": "Doprava / MHD / Pohonné hmoty",
+            "castka": 1700
+          },
+          {
+            "nazev": "Pojištění (majetek, životní, auto)",
+            "castka": 750
+          }
+        ],
+        "volnocasove": [
+          {
+            "nazev": "Restaurace, kavárny, obědy",
+            "castka": 1800
+          },
+          {
+            "nazev": "Kultura, sport, koníčky",
+            "castka": 1100
+          },
+          {
+            "nazev": "Oblečení a obuv",
+            "castka": 900
+          },
+          {
+            "nazev": "Předplatné (Netflix, Spotify…)",
+            "castka": 450
+          }
+        ],
+        "uspory": [
+          {
+            "nazev": "Spořicí účet (finanční rezerva)",
+            "castka": 2000
+          },
+          {
+            "nazev": "Investice (ETF, akcie, penzijní)",
+            "castka": 1000
+          }
+        ]
+      }
+    },
+    "2021": {
+      "popis": "Rok 2021 — zrušení superhrubé mzdy, zvýšení slevy na poplatníka (2 320 Kč) a děti",
+      "daneAOdvody": {
+        "superhrubaMzdaKoeficient": 1.0,
+        "socialniPojisteniSazba": 0.065,
+        "zdravotniPojisteniSazba": 0.045,
+        "danZPrijmuZakladniSazba": 0.15,
+        "danZPrijmuVyssiSazba": 0.23,
+        "hraniceVyssiDaneMesicne": 141764,
+        "slevaNaPoplatnika": 2320,
+        "slevaNaZTPP": 1345,
+        "slevaNaDite1": 1267,
+        "slevaNaDite2": 1860,
+        "slevaNaDite3Plus": 2320
+      },
+      "vychoziPrijmy": {
+        "hrubaMzda": 37800,
+        "dalsiCistyPrijem": 0,
+        "pocetDeti": 0,
+        "ztpp": false
+      },
+      "vychoziVydaje": {
+        "nutne": [
+          {
+            "nazev": "Nájem / Hypotéka",
+            "castka": 12000
+          },
+          {
+            "nazev": "Energie (elektřina, plyn, voda)",
+            "castka": 2300
+          },
+          {
+            "nazev": "Internet a mobilní tarif",
+            "castka": 950
+          },
+          {
+            "nazev": "Potraviny a drogerie",
+            "castka": 5000
+          },
+          {
+            "nazev": "Doprava / MHD / Pohonné hmoty",
+            "castka": 1800
+          },
+          {
+            "nazev": "Pojištění (majetek, životní, auto)",
+            "castka": 750
+          }
+        ],
+        "volnocasove": [
+          {
+            "nazev": "Restaurace, kavárny, obědy",
+            "castka": 1900
+          },
+          {
+            "nazev": "Kultura, sport, koníčky",
+            "castka": 1200
+          },
+          {
+            "nazev": "Oblečení a obuv",
+            "castka": 950
+          },
+          {
+            "nazev": "Předplatné (Netflix, Spotify…)",
+            "castka": 450
+          }
+        ],
+        "uspory": [
+          {
+            "nazev": "Spořicí účet (finanční rezerva)",
+            "castka": 2200
+          },
+          {
+            "nazev": "Investice (ETF, akcie, penzijní)",
+            "castka": 1200
+          }
+        ]
+      }
+    },
+    "2022": {
+      "popis": "Rok 2022 — sleva na poplatníka vzrostla na 2 570 Kč, vysoká inflace energií a potravin",
+      "daneAOdvody": {
+        "superhrubaMzdaKoeficient": 1.0,
+        "socialniPojisteniSazba": 0.065,
+        "zdravotniPojisteniSazba": 0.045,
+        "danZPrijmuZakladniSazba": 0.15,
+        "danZPrijmuVyssiSazba": 0.23,
+        "hraniceVyssiDaneMesicne": 155644,
+        "slevaNaPoplatnika": 2570,
+        "slevaNaZTPP": 1345,
+        "slevaNaDite1": 1267,
+        "slevaNaDite2": 1860,
+        "slevaNaDite3Plus": 2320
+      },
+      "vychoziPrijmy": {
+        "hrubaMzda": 40300,
+        "dalsiCistyPrijem": 0,
+        "pocetDeti": 0,
+        "ztpp": false
+      },
+      "vychoziVydaje": {
+        "nutne": [
+          {
+            "nazev": "Nájem / Hypotéka",
+            "castka": 12800
+          },
+          {
+            "nazev": "Energie (elektřina, plyn, voda)",
+            "castka": 2900
+          },
+          {
+            "nazev": "Internet a mobilní tarif",
+            "castka": 1000
+          },
+          {
+            "nazev": "Potraviny a drogerie",
+            "castka": 5700
+          },
+          {
+            "nazev": "Doprava / MHD / Pohonné hmoty",
+            "castka": 2100
+          },
+          {
+            "nazev": "Pojištění (majetek, životní, auto)",
+            "castka": 800
+          }
+        ],
+        "volnocasove": [
+          {
+            "nazev": "Restaurace, kavárny, obědy",
+            "castka": 2100
+          },
+          {
+            "nazev": "Kultura, sport, koníčky",
+            "castka": 1300
+          },
+          {
+            "nazev": "Oblečení a obuv",
+            "castka": 1000
+          },
+          {
+            "nazev": "Předplatné (Netflix, Spotify…)",
+            "castka": 500
+          }
+        ],
+        "uspory": [
+          {
+            "nazev": "Spořicí účet (finanční rezerva)",
+            "castka": 2300
+          },
+          {
+            "nazev": "Investice (ETF, akcie, penzijní)",
+            "castka": 1300
+          }
+        ]
+      }
+    },
+    "2023": {
+      "popis": "Rok 2023 — stabilní daňové sazby (6,5 % soc., 4,5 % zdrav., 15 %/23 % daň)",
+      "daneAOdvody": {
+        "superhrubaMzdaKoeficient": 1.0,
+        "socialniPojisteniSazba": 0.065,
+        "zdravotniPojisteniSazba": 0.045,
+        "danZPrijmuZakladniSazba": 0.15,
+        "danZPrijmuVyssiSazba": 0.23,
+        "hraniceVyssiDaneMesicne": 161296,
+        "slevaNaPoplatnika": 2570,
+        "slevaNaZTPP": 1345,
+        "slevaNaDite1": 1267,
+        "slevaNaDite2": 1860,
+        "slevaNaDite3Plus": 2320
+      },
+      "vychoziPrijmy": {
+        "hrubaMzda": 43300,
+        "dalsiCistyPrijem": 0,
+        "pocetDeti": 0,
+        "ztpp": false
+      },
+      "vychoziVydaje": {
+        "nutne": [
+          {
+            "nazev": "Nájem / Hypotéka",
+            "castka": 13500
+          },
+          {
+            "nazev": "Energie (elektřina, plyn, voda)",
+            "castka": 3300
+          },
+          {
+            "nazev": "Internet a mobilní tarif",
+            "castka": 1050
+          },
+          {
+            "nazev": "Potraviny a drogerie",
+            "castka": 6100
+          },
+          {
+            "nazev": "Doprava / MHD / Pohonné hmoty",
+            "castka": 2100
+          },
+          {
+            "nazev": "Pojištění (majetek, životní, auto)",
+            "castka": 850
+          }
+        ],
+        "volnocasove": [
+          {
+            "nazev": "Restaurace, kavárny, obědy",
+            "castka": 2200
+          },
+          {
+            "nazev": "Kultura, sport, koníčky",
+            "castka": 1350
+          },
+          {
+            "nazev": "Oblečení a obuv",
+            "castka": 1050
+          },
+          {
+            "nazev": "Předplatné (Netflix, Spotify…)",
+            "castka": 550
+          }
+        ],
+        "uspory": [
+          {
+            "nazev": "Spořicí účet (finanční rezerva)",
+            "castka": 2400
+          },
+          {
+            "nazev": "Investice (ETF, akcie, penzijní)",
+            "castka": 1400
+          }
+        ]
+      }
+    },
+    "2024": {
+      "popis": "Rok 2024 — zavedení nemocenského pojištění (soc. 7,1 %) a snížení hranice 23% daně",
+      "daneAOdvody": {
+        "superhrubaMzdaKoeficient": 1.0,
+        "socialniPojisteniSazba": 0.071,
+        "zdravotniPojisteniSazba": 0.045,
+        "danZPrijmuZakladniSazba": 0.15,
+        "danZPrijmuVyssiSazba": 0.23,
+        "hraniceVyssiDaneMesicne": 131901,
+        "slevaNaPoplatnika": 2570,
+        "slevaNaZTPP": 1345,
+        "slevaNaDite1": 1267,
+        "slevaNaDite2": 1860,
+        "slevaNaDite3Plus": 2320
+      },
+      "vychoziPrijmy": {
+        "hrubaMzda": 46100,
+        "dalsiCistyPrijem": 0,
+        "pocetDeti": 0,
+        "ztpp": false
+      },
+      "vychoziVydaje": {
+        "nutne": [
+          {
+            "nazev": "Nájem / Hypotéka",
+            "castka": 14000
+          },
+          {
+            "nazev": "Energie (elektřina, plyn, voda)",
+            "castka": 3200
+          },
+          {
+            "nazev": "Internet a mobilní tarif",
+            "castka": 1050
+          },
+          {
+            "nazev": "Potraviny a drogerie",
+            "castka": 6200
+          },
+          {
+            "nazev": "Doprava / MHD / Pohonné hmoty",
+            "castka": 2100
+          },
+          {
+            "nazev": "Pojištění (majetek, životní, auto)",
+            "castka": 850
+          }
+        ],
+        "volnocasove": [
+          {
+            "nazev": "Restaurace, kavárny, obědy",
+            "castka": 2300
+          },
+          {
+            "nazev": "Kultura, sport, koníčky",
+            "castka": 1400
+          },
+          {
+            "nazev": "Oblečení a obuv",
+            "castka": 1100
+          },
+          {
+            "nazev": "Předplatné (Netflix, Spotify…)",
+            "castka": 550
+          }
+        ],
+        "uspory": [
+          {
+            "nazev": "Spořicí účet (finanční rezerva)",
+            "castka": 2600
+          },
+          {
+            "nazev": "Investice (ETF, akcie, penzijní)",
+            "castka": 1600
+          }
+        ]
+      }
+    },
+    "2025": {
+      "popis": "Rok 2025 — sociální pojištění 7,1 %, hranice 23% daně 139 671 Kč",
+      "daneAOdvody": {
+        "superhrubaMzdaKoeficient": 1.0,
+        "socialniPojisteniSazba": 0.071,
+        "zdravotniPojisteniSazba": 0.045,
+        "danZPrijmuZakladniSazba": 0.15,
+        "danZPrijmuVyssiSazba": 0.23,
+        "hraniceVyssiDaneMesicne": 139671,
+        "slevaNaPoplatnika": 2570,
+        "slevaNaZTPP": 1345,
+        "slevaNaDite1": 1267,
+        "slevaNaDite2": 1860,
+        "slevaNaDite3Plus": 2320
+      },
+      "vychoziPrijmy": {
+        "hrubaMzda": 48900,
+        "dalsiCistyPrijem": 0,
+        "pocetDeti": 0,
+        "ztpp": false
+      },
+      "vychoziVydaje": {
+        "nutne": [
+          {
+            "nazev": "Nájem / Hypotéka",
+            "castka": 14500
+          },
+          {
+            "nazev": "Energie (elektřina, plyn, voda)",
+            "castka": 3200
+          },
+          {
+            "nazev": "Internet a mobilní tarif",
+            "castka": 1100
+          },
+          {
+            "nazev": "Potraviny a drogerie",
+            "castka": 6400
+          },
+          {
+            "nazev": "Doprava / MHD / Pohonné hmoty",
+            "castka": 2200
+          },
+          {
+            "nazev": "Pojištění (majetek, životní, auto)",
+            "castka": 900
+          }
+        ],
+        "volnocasove": [
+          {
+            "nazev": "Restaurace, kavárny, obědy",
+            "castka": 2400
+          },
+          {
+            "nazev": "Kultura, sport, koníčky",
+            "castka": 1500
+          },
+          {
+            "nazev": "Oblečení a obuv",
+            "castka": 1150
+          },
+          {
+            "nazev": "Předplatné (Netflix, Spotify…)",
+            "castka": 600
+          }
+        ],
+        "uspory": [
+          {
+            "nazev": "Spořicí účet (finanční rezerva)",
+            "castka": 2800
+          },
+          {
+            "nazev": "Investice (ETF, akcie, penzijní)",
+            "castka": 1800
+          }
+        ]
+      }
+    },
+    "2026": {
+      "popis": "Rok 2026 — aktuální daňové sazby (hranice 23% daně 146 901 Kč)",
+      "daneAOdvody": {
+        "superhrubaMzdaKoeficient": 1.0,
+        "socialniPojisteniSazba": 0.071,
+        "zdravotniPojisteniSazba": 0.045,
+        "danZPrijmuZakladniSazba": 0.15,
+        "danZPrijmuVyssiSazba": 0.23,
+        "hraniceVyssiDaneMesicne": 146901,
+        "slevaNaPoplatnika": 2570,
+        "slevaNaZTPP": 1345,
+        "slevaNaDite1": 1267,
+        "slevaNaDite2": 1860,
+        "slevaNaDite3Plus": 2320
+      },
+      "vychoziPrijmy": {
+        "hrubaMzda": 51500,
+        "dalsiCistyPrijem": 0,
+        "pocetDeti": 0,
+        "ztpp": false
+      },
+      "vychoziVydaje": {
+        "nutne": [
+          {
+            "nazev": "Nájem / Hypotéka",
+            "castka": 15000
+          },
+          {
+            "nazev": "Energie (elektřina, plyn, voda)",
+            "castka": 3200
+          },
+          {
+            "nazev": "Internet a mobilní tarif",
+            "castka": 1100
+          },
+          {
+            "nazev": "Potraviny a drogerie",
+            "castka": 6600
+          },
+          {
+            "nazev": "Doprava / MHD / Pohonné hmoty",
+            "castka": 2200
+          },
+          {
+            "nazev": "Pojištění (majetek, životní, auto)",
+            "castka": 900
+          }
+        ],
+        "volnocasove": [
+          {
+            "nazev": "Restaurace, kavárny, obědy",
+            "castka": 2500
+          },
+          {
+            "nazev": "Kultura, sport, koníčky",
+            "castka": 1550
+          },
+          {
+            "nazev": "Oblečení a obuv",
+            "castka": 1200
+          },
+          {
+            "nazev": "Předplatné (Netflix, Spotify…)",
+            "castka": 600
+          }
+        ],
+        "uspory": [
+          {
+            "nazev": "Spořicí účet (finanční rezerva)",
+            "castka": 3000
+          },
+          {
+            "nazev": "Investice (ETF, akcie, penzijní)",
+            "castka": 2000
+          }
+        ]
+      }
+    }
+  }
+}
