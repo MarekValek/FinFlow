@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinFlow (2020–2026) — Srovnání čisté mzdy a rozpočtu v čase</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    input[type="number"]::-webkit-inner-spin-button { opacity: 1; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen transition-colors duration-200">
+
+  <!-- Horní lišta -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center font-bold text-lg shadow-sm">F</div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="font-bold text-lg tracking-tight">FinFlow</h1>
+            <!-- Přepínač roku -->
+            <div class="flex items-center gap-1.5 bg-teal-50 border border-teal-200 rounded-lg px-2 py-0.5">
+              <label for="yearSelect" class="text-xs font-semibold text-teal-800">Rok:</label>
+              <select id="yearSelect" class="bg-transparent text-xs font-bold text-teal-900 focus:outline-none cursor-pointer pr-1"></select>
+            </div>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block" id="yearSubtitle">Čistá mzda a osobní rozpočet (2020–2026)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="sameSalaryAllYearsBtn" class="text-xs font-medium px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition" title="Nastaví aktuální hrubou mzdu do všech let 2020–2026 pro přímé srovnání daní">
+          ⇄ Porovnat tuto mzdu ve všech letech
+        </button>
+        <label class="cursor-pointer text-xs font-medium px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5" title="Ručně vybrat soubor data.json z disku">
+          <span>📂 Nahrát data.json</span>
+          <input type="file" id="jsonFileInput" accept=".json" class="hidden" />
+        </label>
+        <button id="resetBtn" class="text-xs font-medium px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Vrátí všechny roky na výchozí hodnoty z data.json">
+          ↺ Obnovit vše
+        </button>
+        <button id="exportCsvBtn" class="text-xs font-medium px-3 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white transition shadow-sm">
+          ⬇ Export CSV
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Upozornění při otevření přes file:// -->
+  <div id="localBanner" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+    <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        <strong>Lokální spuštění:</strong> Prohlížeč blokuje automatické čtení <code>data.json</code> při otevření přímo z disku (<code>file://</code>). Použijte tlačítko <strong>„📂 Nahrát data.json“</strong> vpravo nahoře nebo složku otevřete přes lokální server.
+      </div>
+      <span id="jsonStatus" class="font-semibold shrink-0"></span>
+    </div>
+  </div>
+
+  <!-- Hlavní obsah -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- LEVÝ SLOUPEC: VSTUPY -->
+    <div class="lg:col-span-7 space-y-6">
+
+      <!-- 1. Příjmy a daně -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-bold text-base text-slate-900">1. Příjmy a parametry daní (<span id="secYearTitle">2026</span>)</h2>
+            <p class="text-xs text-slate-500 mt-0.5" id="taxRuleNote">Standardní zdanění hrubé mzdy</p>
+          </div>
+          <button id="toggleTaxParamsBtn" class="text-xs text-teal-700 hover:underline font-medium shrink-0">Zobrazit sazby</button>
+        </div>
+
+        <!-- Rozbalovací přehled sazeb z data.json -->
+        <div id="taxParamsBox" class="hidden mb-5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div>Základ daně: <strong id="lblSuperhruba">1,0× (hrubá mzda)</strong></div>
+          <div>Sociální poj.: <strong id="lblSoc">7,1 %</strong></div>
+          <div>Zdravotní poj.: <strong id="lblZdrav">4,5 %</strong></div>
+          <div>Daň z příjmu: <strong id="lblDan">15 % / 23 %</strong></div>
+          <div>Sleva poplatník: <strong id="lblSlevaPop">2 570 Kč</strong></div>
+          <div>Děti (1. / 2. / 3.+): <strong id="lblDite123">1 267 / 1 860 / 2 320 Kč</strong></div>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label for="grossSalary" class="text-sm font-medium text-slate-700">Hrubá měsíční mzda</label>
+              <div class="flex items-center gap-1.5">
+                <input type="number" id="grossSalary" min="0" step="500" class="w-32 text-right font-bold text-base px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+                <span class="text-sm text-slate-500">Kč</span>
+              </div>
+            </div>
+            <input type="range" id="grossSlider" min="14000" max="200000" step="500" class="w-full accent-teal-700 cursor-pointer" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Počet dětí (daň. sleva)</label>
+              <input type="number" id="childrenCount" min="0" max="10" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Další čistý příjem (Kč)</label>
+              <input type="number" id="otherIncome" min="0" step="500" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            </div>
+            <div class="flex items-end pb-1.5">
+              <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-slate-700">
+                <input type="checkbox" id="ztppCheck" class="w-4 h-4 rounded accent-teal-700" />
+                <span>Držitel ZTP/P</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Rozpad čisté mzdy -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100 text-xs">
+            <div class="p-2.5 rounded-xl bg-slate-50">
+              <div class="text-slate-500">Sociální poj.</div>
+              <div class="font-semibold text-slate-800 mt-0.5" id="outSoc">0 Kč</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50">
+              <div class="text-slate-500">Zdravotní poj.</div>
+              <div class="font-semibold text-slate-800 mt-0.5" id="outZdrav">0 Kč</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50">
+              <div class="text-slate-500">Daň po slevách</div>
+              <div class="font-semibold text-slate-800 mt-0.5" id="outDan">0 Kč</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-100">
+              <div class="text-teal-800 font-medium">Čistá mzda</div>
+              <div class="font-bold text-teal-900 text-sm mt-0.5" id="outNetSalary">0 Kč</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Odečítání výdajů a úspor -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-6">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-base text-slate-900">2. Odečítání výdajů a úspor</h2>
+          <span class="text-xs text-slate-400">Ukládá se pro každý rok zvlášť</span>
+        </div>
+        <div id="categoriesContainer" class="space-y-6"></div>
+      </section>
+    </div>
+
+    <!-- PRAVÝ SLOUPEC: DASHBOARD & MEZIROČNÍ SROVNÁNÍ -->
+    <div class="lg:col-span-5 space-y-6">
+      <div class="sticky top-22 space-y-6">
+
+        <!-- Karta zůstatku -->
+        <div id="balanceCard" class="rounded-2xl p-6 text-white bg-gradient-to-br from-teal-700 to-emerald-800 shadow-md transition-all">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs uppercase tracking-wider text-teal-100 font-semibold">Zbývá volně k dispozici (<span id="cardYearBadge">2026</span>)</p>
+              <div class="text-3xl sm:text-4xl font-bold mt-1 tracking-tight" id="remainingBalance">0 Kč</div>
+            </div>
+            <span id="remainingPctBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/20 backdrop-blur-sm">0 %</span>
+          </div>
+          <div class="mt-5 pt-4 border-t border-white/15 grid grid-cols-2 gap-4 text-xs">
+            <div>
+              <span class="text-teal-100 block">Celkový čistý příjem</span>
+              <strong class="text-base font-semibold" id="totalNetIncome">0 Kč</strong>
+            </div>
+            <div class="text-right">
+              <span class="text-teal-100 block">Celkem odečteno</span>
+              <strong class="text-base font-semibold" id="totalDeducted">0 Kč</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Meziroční srovnání 2020–2026 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm text-slate-900">Srovnání let 2020–2026</h3>
+            <span class="text-[11px] text-slate-400">Kliknutím na rok přepnete</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                  <th class="py-1.5 font-medium">Rok</th>
+                  <th class="py-1.5 font-medium text-right">Hrubá</th>
+                  <th class="py-1.5 font-medium text-right">Čistý příjem</th>
+                  <th class="py-1.5 font-medium text-right">Výdaje</th>
+                  <th class="py-1.5 font-medium text-right">Zůstatek</th>
+                </tr>
+              </thead>
+              <tbody id="yearComparisonBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <!-- Sloupcový graf vývoje v čase -->
+          <div class="h-44 pt-2 border-t border-slate-100">
+            <canvas id="historyBarChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Rozdělení aktuálního roku -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <h3 class="font-bold text-sm text-slate-900">Struktura rozpočtu (<span id="donutYearTitle">2026</span>)</h3>
+          <div class="h-44 flex items-center justify-center">
+            <canvas id="budgetChart"></canvas>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const FALLBACK_CONFIG = {
+  "vychoziRok": "2026",
+  "roky": {
+    "2020": {
+      "popis": "Rok 2020 — ještě se superhrubou mzdou (koeficient 1,338) a slevou 2 070 Kč",
+      "daneAOdvody": {
+        "superhrubaMzdaKoeficient": 1.338,
+        "socialniPojisteniSazba": 0.065,
+        "zdravotniPojisteniSazba": 0.045,
+        "danZPrijmuZakladniSazba": 0.15,
+        "danZPrijmuVyssiSazba": 0.22,
+        "hraniceVyssiDaneMesicne": 139340,
+        "slevaNaPoplatnika": 2070,
+        "slevaNaZTPP": 1345,
+        "slevaNaDite1": 1267,
+        "slevaNaDite2": 1617,
+        "slevaNaDite3Plus": 2017
+      },
+      "vychoziPrijmy": {
+        "hrubaMzda": 35600,
+        "dalsiCistyPrijem": 0,
+        "pocetDeti": 0,
+        "ztpp": false
+      },
+      "vychoziVydaje": {
+        "nutne": [
+          {
+            "nazev": "Nájem / Hypotéka",
+            "castka": 11500
+          },
+          {
+            "nazev": "Energie (elektřina, plyn, voda)",
+            "castka": 2200
+          },
+          {
+            "nazev": "Internet a mobilní tarif",
+            "castka": 950
+          },
+          {
+            "nazev": "Potraviny a drogerie",
+            "castka": 4800
+          },
+          {
+            "nazev": "Doprava / MHD / Pohonné hmoty",
+            "castka": 1700
+          },
+          {
+            "nazev": "Pojištění (majetek, životní, auto)",
+            "castka": 750
+          }
+        ],
+        "volnocasove": [
+          {
+            "nazev": "Restaurace, kavárny, obědy",
+            "castka": 1800
+          },
+          {
+            "nazev": "Kultura, sport, koníčky",
+            "castka": 1100
+          },
+          {
+            "nazev": "Oblečení a obuv",
+            "castka": 900
+          },
+          {
+            "nazev": "Předplatné (Netflix, Spotify…)",
+            "castka": 450
+          }
+        ],
+        "uspory": [
+          {
+            "nazev": "Spořicí účet (finanční rezerva)",
+            "castka": 2000
+          },
+          {
+            "nazev": "Investice (ETF, akcie, penzijní)",
+            "castka": 1000
+          }
+        ]
+      }
+    },
+    "2021": {
+      "popis": "Rok 2021 — zrušení superhrubé mzdy, zvýšení slevy na poplatníka (2 320 Kč) a děti",
+      "daneAOdvody": {
+        "superhrubaMzdaKoeficient": 1.0,
+        "socialniPojisteniSazba": 0.065,
+        "zdravotniPojisteniSazba": 0.045,
+        "danZPrijmuZakladniSazba": 0.15,
+        "danZPrijmuVyssiSazba": 0.23,
+        "hraniceVyssiDaneMesicne": 141764,
+        "slevaNaPoplatnika": 2320,
+        "slevaNaZTPP": 1345,
+        "slevaNaDite1": 1267,
+        "slevaNaDite2": 1860,
+        "slevaNaDite3Plus": 2320
+      },
+      "vychoziPrijmy": {
+        "hrubaMzda": 37800,
+        "dalsiCistyPrijem": 0,
+        "pocetDeti": 0,
+        "ztpp": false
+      },
+      "vychoziVydaje": {
+        "nutne": [
+          {
+            "nazev": "Nájem / Hypotéka",
+            "castka": 12000
+          },
+          {
+            "nazev": "Energie (elektřina, plyn, voda)",
+            "castka": 2300
+          },
+          {
+            "nazev": "Internet a mobilní tarif",
+            "castka": 950
+          },
+          {
+            "nazev": "Potraviny a drogerie",
+            "castka": 5000
+          },
+          {
+            "nazev": "Doprava / MHD / Pohonné hmoty",
+            "castka": 1800
+          },
+          {
+            "nazev": "Pojištění (majetek, životní, auto)",
+            "castka": 750
+          }
+        ],
+        "volnocasove": [
+          {
+            "nazev": "Restaurace, kavárny, obědy",
+            "castka": 1900
+          },
+          {
+            "nazev": "Kultura, sport, koníčky",
+            "castka": 1200
+          },
+          {
+            "nazev": "Oblečení a obuv",
+            "castka": 950
+          },
+          {
+            "nazev": "Předplatné (Netflix, Spotify…)",
+            "castka": 450
+          }
+        ],
+        "uspory": [
+          {
+            "nazev": "Spořicí účet (finanční rezerva)",
+            "castka": 2200
+          },
+          {
+            "nazev": "Investice (ETF, akcie, penzijní)",
+            "castka": 1200
+          }
+        ]
+      }
+    },
+    "2022": {
+      "popis": "Rok 2022 — sleva na poplatníka vzrostla na 2 570 Kč, vysoká inflace energií a potravin",
+      "daneAOdvody": {
+        "superhrubaMzdaKoeficient": 1.0,
+        "socialniPojisteniSazba": 0.065,
+        "zdravotniPojisteniSazba": 0.045,
+        "danZPrijmuZakladniSazba": 0.15,
+        "danZPrijmuVyssiSazba": 0.23,
+        "hraniceVyssiDaneMesicne": 155644,
+        "slevaNaPoplatnika": 2570,
+        "slevaNaZTPP": 1345,
+        "slevaNaDite1": 1267,
+        "slevaNaDite2": 1860,
+        "slevaNaDite3Plus": 2320
+      },
+      "vychoziPrijmy": {
+        "hrubaMzda": 40300,
+        "dalsiCistyPrijem": 0,
+        "pocetDeti": 0,
+        "ztpp": false
+      },
+      "vychoziVydaje": {
+        "nutne": [
+          {
+            "nazev": "Nájem / Hypotéka",
+            "castka": 12800
+          },
+          {
+            "nazev": "Energie (elektřina, plyn, voda)",
+            "castka": 2900
+          },
+          {
+            "nazev": "Internet a mobilní tarif",
+            "castka": 1000
+          },
+          {
+            "nazev": "Potraviny a drogerie",
+            "castka": 5700
+          },
+          {
+            "nazev": "Doprava / MHD / Pohonné hmoty",
+            "castka": 2100
+          },
+          {
+            "nazev": "Pojištění (majetek, životní, auto)",
+            "castka": 800
+          }
+        ],
+        "volnocasove": [
+          {
+            "nazev": "Restaurace, kavárny, obědy",
+            "castka": 2100
+          },
+          {
+            "nazev": "Kultura, sport, koníčky",
+            "castka": 1300
+          },
+          {
+            "nazev": "Oblečení a obuv",
+            "castka": 1000
+          },
+          {
+            "nazev": "Předplatné (Netflix, Spotify…)",
+            "castka": 500
+          }
+        ],
+        "uspory": [
+          {
+            "nazev": "Spořicí účet (finanční rezerva)",
+            "castka": 2300
+          },
+          {
+            "nazev": "Investice (ETF, akcie, penzijní)",
+            "castka": 1300
+          }
+        ]
+      }
+    },
+    "2023": {
+      "popis": "Rok 2023 — stabilní daňové sazby (6,5 % soc., 4,5 % zdrav., 15 %/23 % daň)",
+      "daneAOdvody": {
+        "superhrubaMzdaKoeficient": 1.0,
+        "socialniPojisteniSazba": 0.065,
+        "zdravotniPojisteniSazba": 0.045,
+        "danZPrijmuZakladniSazba": 0.15,
+        "danZPrijmuVyssiSazba": 0.23,
+        "hraniceVyssiDaneMesicne": 161296,
+        "slevaNaPoplatnika": 2570,
+        "slevaNaZTPP": 1345,
+        "slevaNaDite1": 1267,
+        "slevaNaDite2": 1860,
+        "slevaNaDite3Plus": 2320
+      },
+      "vychoziPrijmy": {
+        "hrubaMzda": 43300,
+        "dalsiCistyPrijem": 0,
+        "pocetDeti": 0,
+        "ztpp": false
+      },
+      "vychoziVydaje": {
+        "nutne": [
+          {
+            "nazev": "Nájem / Hypotéka",
+            "castka": 13500
+          },
+          {
+            "nazev": "Energie (elektřina, plyn, voda)",
+            "castka": 3300
+          },
+          {
+            "nazev": "Internet a mobilní tarif",
+            "castka": 1050
+          },
+          {
+            "nazev": "Potraviny a drogerie",
+            "castka": 6100
+          },
+          {
+            "nazev": "Doprava / MHD / Pohonné hmoty",
+            "castka": 2100
+          },
+          {
+            "nazev": "Pojištění (majetek, životní, auto)",
+            "castka": 850
+          }
+        ],
+        "volnocasove": [
+          {
+            "nazev": "Restaurace, kavárny, obědy",
+            "castka": 2200
+          },
+          {
+            "nazev": "Kultura, sport, koníčky",
+            "castka": 1350
+          },
+          {
+            "nazev": "Oblečení a obuv",
+            "castka": 1050
+          },
+          {
+            "nazev": "Předplatné (Netflix, Spotify…)",
+            "castka": 550
+          }
+        ],
+        "uspory": [
+          {
+            "nazev": "Spořicí účet (finanční rezerva)",
+            "castka": 2400
+          },
+          {
+            "nazev": "Investice (ETF, akcie, penzijní)",
+            "castka": 1400
+          }
+        ]
+      }
+    },
+    "2024": {
+      "popis": "Rok 2024 — zavedení nemocenského pojištění (soc. 7,1 %) a snížení hranice 23% daně",
+      "daneAOdvody": {
+        "superhrubaMzdaKoeficient": 1.0,
+        "socialniPojisteniSazba": 0.071,
+        "zdravotniPojisteniSazba": 0.045,
+        "danZPrijmuZakladniSazba": 0.15,
+        "danZPrijmuVyssiSazba": 0.23,
+        "hraniceVyssiDaneMesicne": 131901,
+        "slevaNaPoplatnika": 2570,
+        "slevaNaZTPP": 1345,
+        "slevaNaDite1": 1267,
+        "slevaNaDite2": 1860,
+        "slevaNaDite3Plus": 2320
+      },
+      "vychoziPrijmy": {
+        "hrubaMzda": 46100,
+        "dalsiCistyPrijem": 0,
+        "pocetDeti": 0,
+        "ztpp": false
+      },
+      "vychoziVydaje": {
+        "nutne": [
+          {
+            "nazev": "Nájem / Hypotéka",
+            "castka": 14000
+          },
+          {
+            "nazev": "Energie (elektřina, plyn, voda)",
+            "castka": 3200
+          },
+          {
+            "nazev": "Internet a mobilní tarif",
+            "castka": 1050
+          },
+          {
+            "nazev": "Potraviny a drogerie",
+            "castka": 6200
+          },
+          {
+            "nazev": "Doprava / MHD / Pohonné hmoty",
+            "castka": 2100
+          },
+          {
+            "nazev": "Pojištění (majetek, životní, auto)",
+            "castka": 850
+          }
+        ],
+        "volnocasove": [
+          {
+            "nazev": "Restaurace, kavárny, obědy",
+            "castka": 2300
+          },
+          {
+            "nazev": "Kultura, sport, koníčky",
+            "castka": 1400
+          },
+          {
+            "nazev": "Oblečení a obuv",
+            "castka": 1100
+          },
+          {
+            "nazev": "Předplatné (Netflix, Spotify…)",
+            "castka": 550
+          }
+        ],
+        "uspory": [
+          {
+            "nazev": "Spořicí účet (finanční rezerva)",
+            "castka": 2600
+          },
+          {
+            "nazev": "Investice (ETF, akcie, penzijní)",
+            "castka": 1600
+          }
+        ]
+      }
+    },
+    "2025": {
+      "popis": "Rok 2025 — sociální pojištění 7,1 %, hranice 23% daně 139 671 Kč",
+      "daneAOdvody": {
+        "superhrubaMzdaKoeficient": 1.0,
+        "socialniPojisteniSazba": 0.071,
+        "zdravotniPojisteniSazba": 0.045,
+        "danZPrijmuZakladniSazba": 0.15,
+        "danZPrijmuVyssiSazba": 0.23,
+        "hraniceVyssiDaneMesicne": 139671,
+        "slevaNaPoplatnika": 2570,
+        "slevaNaZTPP": 1345,
+        "slevaNaDite1": 1267,
+        "slevaNaDite2": 1860,
+        "slevaNaDite3Plus": 2320
+      },
+      "vychoziPrijmy": {
+        "hrubaMzda": 48900,
+        "dalsiCistyPrijem": 0,
+        "pocetDeti": 0,
+        "ztpp": false
+      },
+      "vychoziVydaje": {
+        "nutne": [
+          {
+            "nazev": "Nájem / Hypotéka",
+            "castka": 14500
+          },
+          {
+            "nazev": "Energie (elektřina, plyn, voda)",
+            "castka": 3200
+          },
+          {
+            "nazev": "Internet a mobilní tarif",
+            "castka": 1100
+          },
+          {
+            "nazev": "Potraviny a drogerie",
+            "castka": 6400
+          },
+          {
+            "nazev": "Doprava / MHD / Pohonné hmoty",
+            "castka": 2200
+          },
+          {
+            "nazev": "Pojištění (majetek, životní, auto)",
+            "castka": 900
+          }
+        ],
+        "volnocasove": [
+          {
+            "nazev": "Restaurace, kavárny, obědy",
+            "castka": 2400
+          },
+          {
+            "nazev": "Kultura, sport, koníčky",
+            "castka": 1500
+          },
+          {
+            "nazev": "Oblečení a obuv",
+            "castka": 1150
+          },
+          {
+            "nazev": "Předplatné (Netflix, Spotify…)",
+            "castka": 600
+          }
+        ],
+        "uspory": [
+          {
+            "nazev": "Spořicí účet (finanční rezerva)",
+            "castka": 2800
+          },
+          {
+            "nazev": "Investice (ETF, akcie, penzijní)",
+            "castka": 1800
+          }
+        ]
+      }
+    },
+    "2026": {
+      "popis": "Rok 2026 — aktuální daňové sazby (hranice 23% daně 146 901 Kč)",
+      "daneAOdvody": {
+        "superhrubaMzdaKoeficient": 1.0,
+        "socialniPojisteniSazba": 0.071,
+        "zdravotniPojisteniSazba": 0.045,
+        "danZPrijmuZakladniSazba": 0.15,
+        "danZPrijmuVyssiSazba": 0.23,
+        "hraniceVyssiDaneMesicne": 146901,
+        "slevaNaPoplatnika": 2570,
+        "slevaNaZTPP": 1345,
+        "slevaNaDite1": 1267,
+        "slevaNaDite2": 1860,
+        "slevaNaDite3Plus": 2320
+      },
+      "vychoziPrijmy": {
+        "hrubaMzda": 51500,
+        "dalsiCistyPrijem": 0,
+        "pocetDeti": 0,
+        "ztpp": false
+      },
+      "vychoziVydaje": {
+        "nutne": [
+          {
+            "nazev": "Nájem / Hypotéka",
+            "castka": 15000
+          },
+          {
+            "nazev": "Energie (elektřina, plyn, voda)",
+            "castka": 3200
+          },
+          {
+            "nazev": "Internet a mobilní tarif",
+            "castka": 1100
+          },
+          {
+            "nazev": "Potraviny a drogerie",
+            "castka": 6600
+          },
+          {
+            "nazev": "Doprava / MHD / Pohonné hmoty",
+            "castka": 2200
+          },
+          {
+            "nazev": "Pojištění (majetek, životní, auto)",
+            "castka": 900
+          }
+        ],
+        "volnocasove": [
+          {
+            "nazev": "Restaurace, kavárny, obědy",
+            "castka": 2500
+          },
+          {
+            "nazev": "Kultura, sport, koníčky",
+            "castka": 1550
+          },
+          {
+            "nazev": "Oblečení a obuv",
+            "castka": 1200
+          },
+          {
+            "nazev": "Předplatné (Netflix, Spotify…)",
+            "castka": 600
+          }
+        ],
+        "uspory": [
+          {
+            "nazev": "Spořicí účet (finanční rezerva)",
+            "castka": 3000
+          },
+          {
+            "nazev": "Investice (ETF, akcie, penzijní)",
+            "castka": 2000
+          }
+        ]
+      }
+    }
+  }
+};
+
+    let fullConfig = structuredClone(FALLBACK_CONFIG);
+    let currentYear = fullConfig.vychoziRok || '2026';
+    let state = null;
+    let donutChart = null;
+    let historyChart = null;
+
+    const fmtKc = (n) => Math.round(n).toLocaleString('cs-CZ') + ' Kč';
+    const fmtPct = (n) => (isFinite(n) ? n.toFixed(1).replace('.', ',') : '0,0') + ' %';
+
+    async function init() {
+      try {
+        const response = await fetch('./data.json', { cache: 'no-store' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const loaded = await response.json();
+        loadFullConfig(loaded, true);
+      } catch (err) {
+        document.getElementById('localBanner').classList.remove('hidden');
+        document.getElementById('jsonStatus').textContent = 'Výchozí data 2020–2026';
+        loadFullConfig(FALLBACK_CONFIG, false);
+      }
+    }
+
+    function loadFullConfig(newCfg, fromServer) {
+      if (!newCfg.roky || typeof newCfg.roky !== 'object') {
+        alert('Soubor data.json musí obsahovat objekt "roky".');
+        return;
+      }
+      fullConfig = newCfg;
+      const availableYears = Object.keys(fullConfig.roky).sort();
+
+      const selectEl = document.getElementById('yearSelect');
+      selectEl.innerHTML = '';
+      availableYears.forEach(yr => {
+        const opt = document.createElement('option');
+        opt.value = yr;
+        opt.textContent = yr;
+        selectEl.appendChild(opt);
+      });
+
+      if (fromServer) {
+        document.getElementById('localBanner').classList.add('hidden');
+      }
+
+      const targetYear = availableYears.includes(fullConfig.vychoziRok) ? fullConfig.vychoziRok : availableYears[availableYears.length - 1];
+      switchYear(targetYear);
+    }
+
+    function getYearConfig(yr) {
+      return fullConfig.roky[yr];
+    }
+
+    function getStateForYear(yr) {
+      const saved = localStorage.getItem('finflow_hist_' + yr);
+      if (saved) return JSON.parse(saved);
+      const yCfg = getYearConfig(yr);
+      return {
+        hrubaMzda: yCfg.vychoziPrijmy.hrubaMzda,
+        dalsiCistyPrijem: yCfg.vychoziPrijmy.dalsiCistyPrijem,
+        pocetDeti: yCfg.vychoziPrijmy.pocetDeti,
+        ztpp: yCfg.vychoziPrijmy.ztpp,
+        vydaje: structuredClone(yCfg.vychoziVydaje)
+      };
+    }
+
+    function switchYear(yr) {
+      currentYear = yr;
+      document.getElementById('yearSelect').value = yr;
+      document.getElementById('secYearTitle').textContent = yr;
+      document.getElementById('cardYearBadge').textContent = yr;
+      document.getElementById('donutYearTitle').textContent = yr;
+
+      const yCfg = getYearConfig(yr);
+      document.getElementById('yearSubtitle').textContent = yCfg.popis || ('Čistá mzda a rozpočet pro rok ' + yr);
+
+      const d = yCfg.daneAOdvody;
+      const koef = d.superhrubaMzdaKoeficient || 1.0;
+
+      if (koef > 1.0) {
+        document.getElementById('taxRuleNote').textContent = `Režim superhrubé mzdy (základ daně = hrubá × ${koef.toString().replace('.', ',')} zaokrouhleno na stovky nahoru)`;
+        document.getElementById('lblSuperhruba').textContent = `${koef.toString().replace('.', ',')}× (superhrubá)`;
+      } else {
+        document.getElementById('taxRuleNote').textContent = `Standardní zdanění hrubé mzdy (hranice 23 % daně: ${fmtKc(d.hraniceVyssiDaneMesicne)})`;
+        document.getElementById('lblSuperhruba').textContent = '1,0× (hrubá mzda)';
+      }
+
+      document.getElementById('lblSoc').textContent = (d.socialniPojisteniSazba * 100).toFixed(1).replace('.', ',') + ' %';
+      document.getElementById('lblZdrav').textContent = (d.zdravotniPojisteniSazba * 100).toFixed(1).replace('.', ',') + ' %';
+      document.getElementById('lblDan').textContent = `${Math.round(d.danZPrijmuZakladniSazba * 100)} % / ${Math.round(d.danZPrijmuVyssiSazba * 100)} %`;
+      document.getElementById('lblSlevaPop').textContent = fmtKc(d.slevaNaPoplatnika);
+      document.getElementById('lblDite123').textContent = `${fmtKc(d.slevaNaDite1)} / ${fmtKc(d.slevaNaDite2)} / ${fmtKc(d.slevaNaDite3Plus)}`;
+
+      state = getStateForYear(yr);
+      syncInputsFromState();
+      renderCategories();
+      recalculate();
+    }
+
+    function resetAllYears() {
+      Object.keys(fullConfig.roky).forEach(yr => localStorage.removeItem('finflow_hist_' + yr));
+      switchYear(currentYear);
+    }
+
+    function applyCurrentSalaryToAllYears() {
+      const targetGross = state.hrubaMzda;
+      const targetKids = state.pocetDeti;
+      const targetZtpp = state.ztpp;
+
+      Object.keys(fullConfig.roky).forEach(yr => {
+        const ySt = (yr === currentYear) ? state : getStateForYear(yr);
+        ySt.hrubaMzda = targetGross;
+        ySt.pocetDeti = targetKids;
+        ySt.ztpp = targetZtpp;
+        localStorage.setItem('finflow_hist_' + yr, JSON.stringify(ySt));
+      });
+      recalculate();
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('grossSalary').value = state.hrubaMzda;
+      document.getElementById('grossSlider').value = Math.min(200000, state.hrubaMzda);
+      document.getElementById('childrenCount').value = state.pocetDeti;
+      document.getElementById('otherIncome').value = state.dalsiCistyPrijem;
+      document.getElementById('ztppCheck').checked = state.ztpp;
+    }
+
+    function calculateNetSalaryForYear(yr, gross, children, ztpp) {
+      const d = getYearConfig(yr).daneAOdvody;
+      const soc = Math.round(gross * d.socialniPojisteniSazba);
+      const zdrav = Math.round(gross * d.zdravotniPojisteniSazba);
+      const koef = d.superhrubaMzdaKoeficient || 1.0;
+
+      let rawTax = 0;
+      if (koef > 1.0) {
+        // Výpočet podle pravidel roku 2020 (superhrubá mzda zaokrouhlená na stovky nahoru + solidární zvýšení 7 %)
+        const superGrossBase = Math.ceil((gross * koef) / 100) * 100;
+        rawTax = Math.round(superGrossBase * d.danZPrijmuZakladniSazba);
+        if (gross > d.hraniceVyssiDaneMesicne) {
+          const solidarityRate = d.danZPrijmuVyssiSazba - d.danZPrijmuZakladniSazba;
+          rawTax += Math.round((gross - d.hraniceVyssiDaneMesicne) * solidarityRate);
+        }
+      } else {
+        // Výpočet od roku 2021 (progresivní 15 % a 23 % z hrubé mzdy)
+        if (gross <= d.hraniceVyssiDaneMesicne) {
+          rawTax = Math.round(gross * d.danZPrijmuZakladniSazba);
+        } else {
+          rawTax = Math.round(
+            d.hraniceVyssiDaneMesicne * d.danZPrijmuZakladniSazba +
+            (gross - d.hraniceVyssiDaneMesicne) * d.danZPrijmuVyssiSazba
+          );
+        }
+      }
+
+      const taxpayerDiscount = d.slevaNaPoplatnika + (ztpp ? d.slevaNaZTPP : 0);
+      const taxAfterTaxpayer = Math.max(0, rawTax - taxpayerDiscount);
+
+      let childDiscount = 0;
+      if (children >= 1) childDiscount += d.slevaNaDite1;
+      if (children >= 2) childDiscount += d.slevaNaDite2;
+      if (children >= 3) childDiscount += (children - 2) * d.slevaNaDite3Plus;
+
+      const finalTax = taxAfterTaxpayer - childDiscount;
+      const net = gross - soc - zdrav - finalTax;
+      return { soc, zdrav, finalTax, net };
+    }
+
+    function renderCategories() {
+      const meta = [
+        { key: 'nutne', title: 'Pevné a nutné výdaje', badge: 'Nutné', badgeClass: 'bg-slate-100 text-slate-700' },
+        { key: 'volnocasove', title: 'Volnočasové a proměnlivé výdaje', badge: 'Volný čas', badgeClass: 'bg-amber-50 text-amber-800' },
+        { key: 'uspory', title: 'Úspory a investice', badge: 'Budoucnost', badgeClass: 'bg-emerald-50 text-emerald-800' }
+      ];
+
+      const container = document.getElementById('categoriesContainer');
+      container.innerHTML = '';
+
+      meta.forEach(cat => {
+        const items = state.vydaje[cat.key] || [];
+        const section = document.createElement('div');
+        section.className = 'space-y-2.5';
+
+        section.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <h3 class="font-semibold text-sm text-slate-800">${cat.title}</h3>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full ${cat.badgeClass}">${cat.badge}</span>
+            </div>
+            <span class="text-xs font-bold text-slate-700" id="sum_${cat.key}">0 Kč</span>
+          </div>
+          <div class="space-y-2" id="list_${cat.key}"></div>
+          <button type="button" data-add="${cat.key}" class="text-xs font-medium text-teal-700 hover:text-teal-900 flex items-center gap-1 pt-1">
+            + Přidat položku
+          </button>
+        `;
+
+        container.appendChild(section);
+        const listEl = section.querySelector(`#list_${cat.key}`);
+
+        items.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2';
+          row.innerHTML = `
+            <input type="text" value="${item.nazev.replace(/"/g, '&quot;')}" data-cat="${cat.key}" data-idx="${idx}" data-field="nazev"
+              class="flex-1 text-sm px-3 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            <div class="relative w-32">
+              <input type="number" min="0" step="100" value="${item.castka}" data-cat="${cat.key}" data-idx="${idx}" data-field="castka"
+                class="w-full text-right text-sm font-semibold pr-8 pl-2.5 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">Kč</span>
+            </div>
+            <button type="button" data-del-cat="${cat.key}" data-del-idx="${idx}" title="Odebrat položku"
+              class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition">✕</button>
+          `;
+          listEl.appendChild(row);
+        });
+      });
+    }
+
+    function recalculate() {
+      const { soc, zdrav, finalTax, net } = calculateNetSalaryForYear(currentYear, state.hrubaMzda, state.pocetDeti, state.ztpp);
+      const totalIncome = net + state.dalsiCistyPrijem;
+
+      document.getElementById('outSoc').textContent = fmtKc(soc);
+      document.getElementById('outZdrav').textContent = fmtKc(zdrav);
+      document.getElementById('outDan').textContent = finalTax < 0 ? `+${fmtKc(Math.abs(finalTax))} (bonus)` : fmtKc(finalTax);
+      document.getElementById('outNetSalary').textContent = fmtKc(net);
+
+      const sumCat = (key) => (state.vydaje[key] || []).reduce((acc, item) => acc + (Number(item.castka) || 0), 0);
+      const nutneSum = sumCat('nutne');
+      const volnySum = sumCat('volnocasove');
+      const usporySum = sumCat('uspory');
+
+      document.getElementById('sum_nutne').textContent = fmtKc(nutneSum);
+      document.getElementById('sum_volnocasove').textContent = fmtKc(volnySum);
+      document.getElementById('sum_uspory').textContent = fmtKc(usporySum);
+
+      const totalDeducted = nutneSum + volnySum + usporySum;
+      const remaining = totalIncome - totalDeducted;
+      const remPct = totalIncome > 0 ? (remaining / totalIncome) * 100 : 0;
+
+      document.getElementById('totalNetIncome').textContent = fmtKc(totalIncome);
+      document.getElementById('totalDeducted').textContent = fmtKc(totalDeducted);
+      document.getElementById('remainingBalance').textContent = fmtKc(remaining);
+      document.getElementById('remainingPctBadge').textContent = fmtPct(remPct);
+
+      const card = document.getElementById('balanceCard');
+      if (remaining < 0) {
+        card.className = 'rounded-2xl p-6 text-white bg-gradient-to-br from-rose-600 to-red-800 shadow-md transition-all';
+      } else if (remPct < 10) {
+        card.className = 'rounded-2xl p-6 text-white bg-gradient-to-br from-amber-500 to-orange-700 shadow-md transition-all';
+      } else {
+        card.className = 'rounded-2xl p-6 text-white bg-gradient-to-br from-teal-700 to-emerald-800 shadow-md transition-all';
+      }
+
+      localStorage.setItem('finflow_hist_' + currentYear, JSON.stringify(state));
+      updateDonutChart(nutneSum, volnySum, usporySum, Math.max(0, remaining));
+      renderYearComparisonAndHistoryChart();
+    }
+
+    function renderYearComparisonAndHistoryChart() {
+      const tbody = document.getElementById('yearComparisonBody');
+      tbody.innerHTML = '';
+      const years = Object.keys(fullConfig.roky).sort();
+
+      const labels = [];
+      const netSeries = [];
+      const outSeries = [];
+      const remSeries = [];
+
+      years.forEach(yr => {
+        const yState = (yr === currentYear) ? state : getStateForYear(yr);
+        const { net } = calculateNetSalaryForYear(yr, yState.hrubaMzda, yState.pocetDeti, yState.ztpp);
+        const totInc = net + (Number(yState.dalsiCistyPrijem) || 0);
+        const sumC = (k) => (yState.vydaje[k] || []).reduce((a, i) => a + (Number(i.castka) || 0), 0);
+        const totOut = sumC('nutne') + sumC('volnocasove') + sumC('uspory');
+        const rem = totInc - totOut;
+
+        labels.push(yr);
+        netSeries.push(totInc);
+        outSeries.push(totOut);
+        remSeries.push(rem);
+
+        const tr = document.createElement('tr');
+        const isCurrent = yr === currentYear;
+        tr.className = (isCurrent ? 'bg-teal-50 font-semibold ' : 'hover:bg-slate-50 ') + 'cursor-pointer transition';
+        tr.onclick = () => switchYear(yr);
+
+        tr.innerHTML = `
+          <td class="py-1.5 text-slate-800">${yr} ${isCurrent ? '<span class="text-[10px] text-teal-700">●</span>' : ''}</td>
+          <td class="py-1.5 text-right text-slate-500">${fmtKc(yState.hrubaMzda)}</td>
+          <td class="py-1.5 text-right text-slate-800">${fmtKc(totInc)}</td>
+          <td class="py-1.5 text-right text-slate-600">${fmtKc(totOut)}</td>
+          <td class="py-1.5 text-right font-bold ${rem < 0 ? 'text-rose-600' : 'text-emerald-700'}">${fmtKc(rem)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const ctx = document.getElementById('historyBarChart').getContext('2d');
+      if (historyChart) {
+        historyChart.data.labels = labels;
+        historyChart.data.datasets[0].data = netSeries;
+        historyChart.data.datasets[1].data = outSeries;
+        historyChart.data.datasets[2].data = remSeries;
+        historyChart.update();
+        return;
+      }
+
+      historyChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Čistý příjem', data: netSeries, backgroundColor: '#0f766e', borderRadius: 4 },
+            { label: 'Výdaje + úspory', data: outSeries, backgroundColor: '#94a3b8', borderRadius: 4 },
+            { label: 'Zůstatek', data: remSeries, backgroundColor: '#10b981', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 10, font: { size: 10, family: 'Inter' } }
+            }
+          },
+          scales: {
+            y: {
+              ticks: {
+                font: { size: 10 },
+                callback: (v) => (v / 1000) + ' tis.'
+              }
+            },
+            x: { ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    function updateDonutChart(nutne, volny, uspory, zbyva) {
+      const ctx = document.getElementById('budgetChart').getContext('2d');
+      const dataValues = [nutne, volny, uspory, zbyva];
+
+      if (donutChart) {
+        donutChart.data.datasets[0].data = dataValues;
+        donutChart.update();
+        return;
+      }
+
+      donutChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Nutné výdaje', 'Volnočasové', 'Úspory a investice', 'Volný zůstatek'],
+          datasets: [{
+            data: dataValues,
+            backgroundColor: ['#334155', '#f59e0b', '#059669', '#0d9488'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { boxWidth: 11, font: { size: 11, family: 'Inter' } }
+            }
+          }
+        }
+      });
+    }
+
+    // Event listenery
+    document.getElementById('yearSelect').addEventListener('change', (e) => switchYear(e.target.value));
+
+    document.getElementById('grossSalary').addEventListener('input', (e) => {
+      state.hrubaMzda = Math.max(0, Number(e.target.value) || 0);
+      document.getElementById('grossSlider').value = Math.min(200000, state.hrubaMzda);
+      recalculate();
+    });
+
+    document.getElementById('grossSlider').addEventListener('input', (e) => {
+      state.hrubaMzda = Number(e.target.value) || 0;
+      document.getElementById('grossSalary').value = state.hrubaMzda;
+      recalculate();
+    });
+
+    document.getElementById('childrenCount').addEventListener('input', (e) => {
+      state.pocetDeti = Math.max(0, Math.floor(Number(e.target.value) || 0));
+      recalculate();
+    });
+
+    document.getElementById('otherIncome').addEventListener('input', (e) => {
+      state.dalsiCistyPrijem = Math.max(0, Number(e.target.value) || 0);
+      recalculate();
+    });
+
+    document.getElementById('ztppCheck').addEventListener('change', (e) => {
+      state.ztpp = e.target.checked;
+      recalculate();
+    });
+
+    document.getElementById('categoriesContainer').addEventListener('input', (e) => {
+      const { cat, idx, field } = e.target.dataset;
+      if (!cat) return;
+      if (field === 'nazev') state.vydaje[cat][idx].nazev = e.target.value;
+      if (field === 'castka') state.vydaje[cat][idx].castka = Math.max(0, Number(e.target.value) || 0);
+      recalculate();
+    });
+
+    document.getElementById('categoriesContainer').addEventListener('click', (e) => {
+      const addCat = e.target.dataset.add;
+      if (addCat) {
+        state.vydaje[addCat].push({ nazev: 'Nová položka', castka: 0 });
+        renderCategories();
+        recalculate();
+      }
+      const delCat = e.target.dataset.delCat;
+      if (delCat !== undefined) {
+        const delIdx = Number(e.target.dataset.delIdx);
+        state.vydaje[delCat].splice(delIdx, 1);
+        renderCategories();
+        recalculate();
+      }
+    });
+
+    document.getElementById('toggleTaxParamsBtn').addEventListener('click', () => {
+      document.getElementById('taxParamsBox').classList.toggle('hidden');
+    });
+
+    document.getElementById('sameSalaryAllYearsBtn').addEventListener('click', () => {
+      applyCurrentSalaryToAllYears();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      resetAllYears();
+    });
+
+    document.getElementById('jsonFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.roky) {
+            Object.keys(parsed.roky).forEach(yr => localStorage.removeItem('finflow_hist_' + yr));
+          }
+          loadFullConfig(parsed, true);
+        } catch (err) {
+          alert('Soubor nemá platný formát JSON: ' + err.message);
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const years = Object.keys(fullConfig.roky).sort();
+      const rows = [
+        ['Rok', 'Hrubá mzda', 'Sociální poj.', 'Zdravotní poj.', 'Daň po slevách', 'Čistá mzda', 'Další příjem', 'Nutné výdaje', 'Volnočasové', 'Úspory', 'Volný zůstatek']
+      ];
+
+      years.forEach(yr => {
+        const yState = (yr === currentYear) ? state : getStateForYear(yr);
+        const { soc, zdrav, finalTax, net } = calculateNetSalaryForYear(yr, yState.hrubaMzda, yState.pocetDeti, yState.ztpp);
+        const sumC = (k) => (yState.vydaje[k] || []).reduce((a, i) => a + (Number(i.castka) || 0), 0);
+        const nutne = sumC('nutne');
+        const volny = sumC('volnocasove');
+        const uspory = sumC('uspory');
+        const rem = net + (Number(yState.dalsiCistyPrijem) || 0) - nutne - volny - uspory;
+        rows.push([yr, yState.hrubaMzda, soc, zdrav, finalTax, net, yState.dalsiCistyPrijem, nutne, volny, uspory, rem]);
+      });
+
+      const csv = '\uFEFF' + rows.map(r => r.join(';')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'rozpocet_2020_2026.csv';
+      a.click();
+    });
+
+    init();
+  </script>
+</body>
+</html>
